@@ -91,6 +91,14 @@
         "participants": "Array<{ userId: string, userName: string, userImage?: string, videoEnabled: boolean, audioEnabled: boolean }>"
       }
     },
+    "cinema_leave": {
+      "channel": "room-{roomId}",
+      "fields": { "roomId": "string", "userId": "string?" }
+    },
+    "cinema_seat": {
+      "channel": "room-{roomId} request, user-{userId} response",
+      "fields": { "roomId": "string", "seat": "number", "request": "number" }
+    },
     "cinema_avatar_update": {
       "channel": "room-{roomId}",
       "fields": {

@@ -21,8 +21,9 @@ type Room struct {
 	HostID                string                            `json:"hostId"`
 	SessionHostID         string                            `json:"sessionHostId,omitempty"` // Temporary playback controller (falls back to HostID if empty)
 	Name                  string                            `json:"name"`
-	Participants          map[string]string                 `json:"participants"`  // userID -> role mapping
-	Presence              map[string]string                 `json:"presence"`      // userID -> presence state (active, away, offline)
+	Participants          map[string]string                 `json:"participants"` // userID -> role mapping
+	Presence              map[string]string                 `json:"presence"`     // userID -> presence state (active, away, offline)
+	Seats                 map[string]int                    `json:"-"`
 	CinemaAvatars         map[string]json.RawMessage        `json:"cinemaAvatars"` // userID -> last avatar state
 	WebcamParticipants    map[string]WebcamStateParticipant `json:"webcamParticipants"`
 	FaceModeParticipants  map[string]bool                   `json:"faceModeParticipants"` // userID -> face mode enabled
@@ -43,6 +44,7 @@ func clearRoomStreamer(room *Room) {
 	room.CurrentStreamMode = ""
 	room.CurrentStreamerPeerID = ""
 	room.StreamMetadata = StreamMetadata{}
+	room.CurrentVideo = SyncData{}
 }
 
 // RoomData for room creation/management events.
@@ -144,6 +146,8 @@ func leaveRoom(roomID, userID string) error {
 		return fmt.Errorf("room not found")
 	}
 
+	delete(room.Seats, userID)
+	delete(room.CinemaAvatars, userID)
 	delete(room.Participants, userID)
 	delete(room.Presence, userID) // Remove presence when leaving
 	if room.WebcamParticipants != nil {
@@ -159,6 +163,7 @@ func leaveRoom(roomID, userID string) error {
 	}
 
 	// If current streamer leaves, clear streaming state and notify room
+	oldMetadata := room.StreamMetadata
 	if room.CurrentStreamerID == userID {
 		clearRoomStreamer(room)
 		streamerStopped = true
@@ -184,7 +189,7 @@ func leaveRoom(roomID, userID string) error {
 			"roomId": roomID,
 			"userId": userID,
 			"mode":   "none",
-			"reason": "disconnect",
+			"reason": "disconnect", "metadata": oldMetadata,
 		}
 		broadcastToRoom(roomID, "stream_mode_changed", streamerStoppedData)
 	}

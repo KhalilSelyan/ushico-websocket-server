@@ -126,18 +126,17 @@ func handleBinaryMessage(client *Client, data []byte) {
 			sendErrorResponse(client, "permission_denied", err.Error())
 			return
 		}
-		if err := validateHostPermission(roomID, client.userID, "sync playback"); err != nil {
+		if err := validatePlaybackSyncPermission(roomID, client.userID); err != nil {
 			sendErrorResponse(client, "permission_denied", err.Error())
 			return
 		}
 
 		// Store current video state (decode to JSON)
 		roomMutex.Lock()
-		if room, exists := rooms[roomID]; exists {
-			syncData := binaryHostSyncToSyncData(data)
-			if syncData != nil {
-				room.CurrentVideo = *syncData
-			}
+		syncData := binaryHostSyncToSyncData(data)
+		if syncData == nil || !storePlayback(rooms[roomID], client.userID, *syncData) {
+			roomMutex.Unlock()
+			return
 		}
 		roomMutex.Unlock()
 
@@ -303,6 +302,8 @@ func routeMessage(client *Client, message Message) {
 	case "webcam_hub_change":
 		handleWebcamHubChange(client, message)
 	// CINEMA AVATARS
+	case "cinema_leave", "cinema_seat":
+		handleCinemaPresence(client, message)
 	case "cinema_avatar_update":
 		handleCinemaAvatarUpdate(client, message)
 	case "get_cinema_avatars":

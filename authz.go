@@ -115,9 +115,29 @@ func upsertAuthorizedRoom(access *RealtimeRoomAccess) {
 		StreamMetadata:        existingStreamMetadata,
 	}
 
+	if old := rooms[room.ID]; old != nil {
+		room.Seats = old.Seats
+		if old.CinemaAvatars != nil {
+			room.CinemaAvatars = old.CinemaAvatars
+		}
+		if old.WebcamParticipants != nil {
+			room.WebcamParticipants = old.WebcamParticipants
+		}
+		if old.FaceModeParticipants != nil {
+			room.FaceModeParticipants = old.FaceModeParticipants
+		}
+		room.Presence = old.Presence
+		if room.Presence == nil {
+			room.Presence = make(map[string]string)
+		}
+		room.SessionHostID = old.SessionHostID
+		room.CreatedAt = old.CreatedAt
+	}
 	for _, participant := range access.Room.Participants {
 		room.Participants[participant.UserID] = participant.Role
-		room.Presence[participant.UserID] = "active"
+		if _, ok := room.Presence[participant.UserID]; !ok {
+			room.Presence[participant.UserID] = "active"
+		}
 	}
 
 	rooms[access.Room.ID] = room

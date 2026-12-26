@@ -201,3 +201,69 @@ func handleGetCinemaAvatars(client *Client, message Message) {
 		"avatarCount": len(avatars),
 	})
 }
+
+// Reserve a seat atomically. Prefer a nearby free seat on contention.
+// Positions are stable because each row contains five seats.
+func reserveSeat(room *Room, user string, requested int) int {
+	if room.Seats == nil {
+		room.Seats = map[string]int{}
+	}
+	delete(room.Seats, user)
+	if requested < 0 {
+		return -1
+	}
+	capacity := max(20, ((len(room.CinemaAvatars)+4)/5)*5)
+	if requested >= capacity {
+		return -1
+	}
+	used := make(map[int]bool)
+	for _, seat := range room.Seats {
+		used[seat] = true
+	}
+	best, dist := -1, capacity*capacity
+	for seat := 0; seat < capacity; seat++ {
+		if used[seat] {
+			continue
+		}
+		x, z := seat%5-requested%5, seat/5-requested/5
+		if d := x*x + z*z; d < dist {
+			best, dist = seat, d
+		}
+	}
+	if best >= 0 {
+		room.Seats[user] = best
+	}
+	return best
+}
+
+func handleCinemaPresence(client *Client, message Message) {
+	var req struct {
+		RoomID  string `json:"roomId"`
+		Seat    int    `json:"seat"`
+		Request int    `json:"request"`
+	}
+	if json.Unmarshal(message.Data, &req) != nil || !client.isInRoom(req.RoomID) {
+		return
+	}
+	roomMutex.Lock()
+	room := rooms[req.RoomID]
+	if room == nil {
+		roomMutex.Unlock()
+		return
+	}
+	if message.Event == "cinema_leave" {
+		delete(room.CinemaAvatars, client.userID)
+		delete(room.Seats, client.userID)
+		delete(room.FaceModeParticipants, client.userID)
+		roomMutex.Unlock()
+		broadcastToRoomExceptSender(req.RoomID, client.userID, "cinema_leave", map[string]string{"userId": client.userID, "roomId": req.RoomID})
+		return
+	}
+	seat := reserveSeat(room, client.userID, req.Seat)
+	roomMutex.Unlock()
+	data, _ := json.Marshal(map[string]any{"seat": seat, "roomId": req.RoomID, "request": req.Request})
+	select {
+	case client.send <- Message{Channel: "user-" + client.userID, Event: "cinema_seat", Data: data}:
+	default:
+	}
+}

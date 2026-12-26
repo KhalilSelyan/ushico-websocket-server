@@ -232,9 +232,17 @@ func handleStreamModeChanged(client *Client, message Message) {
 		if room.CurrentStreamerID != client.userID && modeData.Reason == "" {
 			modeData.Reason = "force-stopped"
 		}
+		if id := modeData.Metadata.SessionID; id != "" && room.StreamMetadata.SessionID != "" && id != room.StreamMetadata.SessionID {
+			roomMutex.Unlock()
+			return
+		}
+		modeData.Metadata = room.StreamMetadata
 		clearRoomStreamer(room)
 	} else {
 		// Start streaming - lock to this user
+		if room.StreamMetadata.SessionID != modeData.Metadata.SessionID || room.CurrentStreamMode != modeData.Mode {
+			room.CurrentVideo = SyncData{}
+		}
 		room.CurrentStreamerID = client.userID
 		room.CurrentStreamMode = modeData.Mode
 		room.CurrentStreamerPeerID = modeData.PeerID

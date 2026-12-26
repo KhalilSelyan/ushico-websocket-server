@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"strings"
+	"time"
 )
 
 func handleCreateRoom(client *Client, message Message) {
@@ -310,6 +311,14 @@ func handleRoomMessage(client *Client, message Message) {
 		return
 	}
 
+	roomMutex.RLock()
+	room := rooms[roomID]
+	allowed := canSendChat(room, client.userID)
+	roomMutex.RUnlock()
+	if !allowed {
+		sendErrorResponse(client, "CHAT_UNAVAILABLE", "Chat unavailable")
+		return
+	}
 	broadcastToRoomExceptSender(roomID, client.userID, "room_message", messageData)
 }
 
@@ -402,4 +411,8 @@ func handleSyncRoomState(client *Client, message Message) {
 	if err := client.safeWriteJSON(responseMessage); err != nil {
 		log.Printf("Error sending room sync confirmation: %v", err)
 	}
+}
+
+func canSendChat(room *Room, userID string) bool {
+	return room != nil && !strings.HasPrefix(userID, "guest-") && !room.MutedUsers[userID].ExpiresAt.After(time.Now())
 }

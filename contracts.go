@@ -370,9 +370,10 @@ type StreamModeChangedData struct {
 }
 
 type StreamMetadata struct {
-	FileName string  `json:"fileName,omitempty"`
-	FileSize int64   `json:"fileSize,omitempty"`
-	Duration float64 `json:"duration,omitempty"`
+	SessionID string  `json:"sessionId,omitempty"`
+	FileName  string  `json:"fileName,omitempty"`
+	FileSize  int64   `json:"fileSize,omitempty"`
+	Duration  float64 `json:"duration,omitempty"`
 }
 
 type StreamStatusResponse struct {

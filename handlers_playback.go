@@ -61,11 +61,11 @@ func handleHostSync(client *Client, message Message) {
 	})
 
 	roomMutex.Lock()
-	if room, exists := rooms[roomID]; exists {
-		room.CurrentVideo = syncData
-		log.Printf("Room %s video sync: URL=%s, VideoID=%s, Time=%.2f, State=%s",
-			roomID, syncData.URL, syncData.VideoID, syncData.Timestamp, syncData.State)
+	if !storePlayback(rooms[roomID], client.userID, syncData) {
+		roomMutex.Unlock()
+		return
 	}
+
 	roomMutex.Unlock()
 
 	broadcast <- message
@@ -89,7 +89,6 @@ func handleGetCurrentVideoState(client *Client, message Message) {
 
 	roomMutex.RLock()
 	room, exists := rooms[req.RoomID]
-	roomMutex.RUnlock()
 
 	var syncState *SyncData
 	if exists && room.CurrentVideo.VideoID != "" {
@@ -97,6 +96,7 @@ func handleGetCurrentVideoState(client *Client, message Message) {
 		syncState = &current
 	}
 
+	roomMutex.RUnlock()
 	broadcastToSpecificUser(client.userID, "room_video_state", RoomVideoStateResponse{RoomID: req.RoomID, Sync: syncState})
 	logRealtime("playback_state_snapshot", map[string]interface{}{
 		"roomId":       req.RoomID,
@@ -241,4 +241,16 @@ func handleReclaimSessionControl(client *Client, message Message) {
 		"ownerId":             client.userID,
 		"previousSessionHost": previousSessionHost,
 	})
+}
+
+// Caller holds roomMutex. A delayed frame cannot resurrect a stopped session.
+func storePlayback(room *Room, sender string, sync SyncData) bool {
+	if room == nil || room.CurrentStreamerID != sender {
+		return false
+	}
+	if room.CurrentStreamMode == "url" && room.StreamMetadata.SessionID != "" && room.StreamMetadata.SessionID != sync.VideoID {
+		return false
+	}
+	room.CurrentVideo = sync
+	return true
 }
