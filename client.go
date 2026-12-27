@@ -18,9 +18,10 @@ type Client struct {
 	userName     string            // User display name (captured from presence updates)
 	rooms        map[string]string // roomID -> role mapping
 	roomChannels map[string]string // roomID -> pre-formatted channel name (e.g., "room-xyz")
-	lastPongTime time.Time         // Last time a pong was received from this client
-	send         chan Message      // Buffered channel for outgoing JSON messages
-	sendBinary   chan []byte       // Buffered channel for outgoing binary messages
+	lastGesture  time.Time
+	lastPongTime time.Time    // Last time a pong was received from this client
+	send         chan Message // Buffered channel for outgoing JSON messages
+	sendBinary   chan []byte  // Buffered channel for outgoing binary messages
 }
 
 // Subscribe adds the client to the specified channel.
