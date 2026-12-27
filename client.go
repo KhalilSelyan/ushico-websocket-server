@@ -19,6 +19,7 @@ type Client struct {
 	rooms        map[string]string // roomID -> role mapping
 	roomChannels map[string]string // roomID -> pre-formatted channel name (e.g., "room-xyz")
 	lastGesture  time.Time
+	partyAt      time.Time
 	lastPongTime time.Time    // Last time a pong was received from this client
 	send         chan Message // Buffered channel for outgoing JSON messages
 	sendBinary   chan []byte  // Buffered channel for outgoing binary messages

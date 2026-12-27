@@ -308,6 +308,8 @@ func routeMessage(client *Client, message Message) {
 		handleCinemaAvatarUpdate(client, message)
 	case "get_cinema_avatars":
 		handleGetCinemaAvatars(client, message)
+	case "room_activity":
+		handleActivity(client, message)
 	case "cinema_gesture":
 		handleGesture(client, message)
 	case "cinema_animation":
