@@ -17,3 +17,15 @@ func TestActivityRoles(t *testing.T) {
 		}
 	}
 }
+
+func TestReauthorizationPreservesParty(t *testing.T) {
+	var access RealtimeRoomAccess
+	access.Room.ID = "party-rejoin"
+	rooms[access.Room.ID] = &Room{party: partyState{paused: true, ready: map[string]bool{"viewer": true}, votes: map[string]bool{"host": true}, deadline: 1234}}
+	defer delete(rooms, access.Room.ID)
+	upsertAuthorizedRoom(&access)
+	p := rooms[access.Room.ID].party
+	if !p.paused || !p.ready["viewer"] || !p.votes["host"] || p.deadline != 1234 {
+		t.Fatal("lost party on rejoin")
+	}
+}
