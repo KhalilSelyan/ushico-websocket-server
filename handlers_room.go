@@ -70,6 +70,7 @@ func handleJoinRoom(client *Client, message Message) {
 	client.joinRoomAsClient(roomData.RoomID, role)
 	client.subscribe(fmt.Sprintf("room-%s", roomData.RoomID))
 	publishReadyMembers(roomData.RoomID)
+	sendRoomFeatures(client, roomData.RoomID)
 	logRealtime("room_join", map[string]interface{}{
 		"roomId":    roomData.RoomID,
 		"userId":    client.userID,
@@ -379,7 +380,7 @@ func handleSyncRoomState(client *Client, message Message) {
 	client.joinRoomAsClient(roomData.RoomID, clientRole)
 	client.subscribe(fmt.Sprintf("room-%s", roomData.RoomID))
 	publishReadyMembers(roomData.RoomID)
-
+	sendRoomFeatures(client, roomData.RoomID)
 	roomMutex.RLock()
 	currentStreamerID := ""
 	currentStreamMode := ""

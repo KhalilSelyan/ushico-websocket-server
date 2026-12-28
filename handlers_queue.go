@@ -4,11 +4,15 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"net/url"
+	"strings"
 	"time"
 )
 
 // handleQueueAdd adds a video to the room's queue
 func handleQueueAdd(client *Client, message Message) {
+	featureUpdates.Lock()
+	defer featureUpdates.Unlock()
 	var data QueueAddData
 	if err := json.Unmarshal(message.Data, &data); err != nil {
 		log.Printf("Error parsing queue add data: %v", err)
@@ -21,6 +25,11 @@ func handleQueueAdd(client *Client, message Message) {
 		return
 	}
 
+	u, err := url.Parse(data.VideoURL)
+	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
+		sendErrorResponse(client, "INVALID_DATA", "Enter a valid video URL")
+		return
+	}
 	item := QueueItem{
 		ID:         fmt.Sprintf("qi_%d", time.Now().UnixNano()),
 		VideoURL:   data.VideoURL,
@@ -34,6 +43,12 @@ func handleQueueAdd(client *Client, message Message) {
 
 	roomMutex.Lock()
 	room, exists := rooms[data.RoomID]
+	if exists && (strings.HasPrefix(client.userID, "guest-") || (room.queuePermission != "anyone" && !room.managesQueue(client.userID))) {
+		roomMutex.Unlock()
+		sendErrorResponse(client, "PERMISSION_DENIED", "Queue action unavailable")
+		return
+	}
+
 	if !exists {
 		roomMutex.Unlock()
 		sendErrorResponse(client, "ROOM_NOT_FOUND", "Room not found")
@@ -62,6 +77,8 @@ func handleQueueAdd(client *Client, message Message) {
 
 // handleQueueRemove removes a video from the room's queue
 func handleQueueRemove(client *Client, message Message) {
+	featureUpdates.Lock()
+	defer featureUpdates.Unlock()
 	var data QueueRemoveData
 	if err := json.Unmarshal(message.Data, &data); err != nil {
 		log.Printf("Error parsing queue remove data: %v", err)
@@ -76,6 +93,12 @@ func handleQueueRemove(client *Client, message Message) {
 
 	roomMutex.Lock()
 	room, exists := rooms[data.RoomID]
+	if exists && !room.managesQueue(client.userID) {
+		roomMutex.Unlock()
+		sendErrorResponse(client, "PERMISSION_DENIED", "Queue action unavailable")
+		return
+	}
+
 	if !exists {
 		roomMutex.Unlock()
 		sendErrorResponse(client, "ROOM_NOT_FOUND", "Room not found")
@@ -113,6 +136,8 @@ func handleQueueRemove(client *Client, message Message) {
 
 // handleQueueReorder reorders a video in the queue
 func handleQueueReorder(client *Client, message Message) {
+	featureUpdates.Lock()
+	defer featureUpdates.Unlock()
 	var data QueueReorderData
 	if err := json.Unmarshal(message.Data, &data); err != nil {
 		log.Printf("Error parsing queue reorder data: %v", err)
@@ -125,13 +150,14 @@ func handleQueueReorder(client *Client, message Message) {
 		return
 	}
 
-	if err := validateHostPermission(data.RoomID, client.userID, "reorder queue"); err != nil {
-		sendErrorResponse(client, "PERMISSION_DENIED", "Only host can reorder queue")
+	roomMutex.Lock()
+	room, exists := rooms[data.RoomID]
+	if exists && !room.managesQueue(client.userID) {
+		roomMutex.Unlock()
+		sendErrorResponse(client, "PERMISSION_DENIED", "Queue action unavailable")
 		return
 	}
 
-	roomMutex.Lock()
-	room, exists := rooms[data.RoomID]
 	if !exists {
 		roomMutex.Unlock()
 		sendErrorResponse(client, "ROOM_NOT_FOUND", "Room not found")
@@ -185,6 +211,8 @@ func handleQueueReorder(client *Client, message Message) {
 
 // handleQueueNext advances to the next video in the queue
 func handleQueueNext(client *Client, message Message) {
+	featureUpdates.Lock()
+	defer featureUpdates.Unlock()
 	var data QueueNextData
 	if err := json.Unmarshal(message.Data, &data); err != nil {
 		log.Printf("Error parsing queue next data: %v", err)
@@ -197,13 +225,14 @@ func handleQueueNext(client *Client, message Message) {
 		return
 	}
 
-	if err := validateHostPermission(data.RoomID, client.userID, "skip to next in queue"); err != nil {
-		sendErrorResponse(client, "PERMISSION_DENIED", "Only host can skip to next video")
+	roomMutex.Lock()
+	room, exists := rooms[data.RoomID]
+	if exists && !room.managesQueue(client.userID) {
+		roomMutex.Unlock()
+		sendErrorResponse(client, "PERMISSION_DENIED", "Queue action unavailable")
 		return
 	}
 
-	roomMutex.Lock()
-	room, exists := rooms[data.RoomID]
 	if !exists || len(room.Queue) == 0 {
 		roomMutex.Unlock()
 		sendErrorResponse(client, "QUEUE_EMPTY", "Queue is empty")

@@ -21,10 +21,11 @@ type RealtimeRoomAccess struct {
 	Reason  string `json:"reason,omitempty"`
 	Role    string `json:"role,omitempty"`
 	Room    struct {
-		ID           string                `json:"id"`
-		Name         string                `json:"name"`
-		HostID       string                `json:"hostId"`
-		Participants []RealtimeParticipant `json:"participants"`
+		ID              string                `json:"id"`
+		Name            string                `json:"name"`
+		QueuePermission string                `json:"queuePermission"`
+		HostID          string                `json:"hostId"`
+		Participants    []RealtimeParticipant `json:"participants"`
 	} `json:"room"`
 }
 
@@ -96,6 +97,7 @@ func upsertAuthorizedRoom(access *RealtimeRoomAccess) {
 
 	room := &Room{
 		ID:                    access.Room.ID,
+		queuePermission:       access.Room.QueuePermission,
 		HostID:                access.Room.HostID,
 		Name:                  access.Room.Name,
 		Participants:          make(map[string]string),
@@ -118,6 +120,7 @@ func upsertAuthorizedRoom(access *RealtimeRoomAccess) {
 	if old := rooms[room.ID]; old != nil {
 		room.Seats = old.Seats
 		room.party = old.party
+		room.poll = old.poll
 		if old.CinemaAvatars != nil {
 			room.CinemaAvatars = old.CinemaAvatars
 		}

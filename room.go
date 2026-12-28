@@ -17,6 +17,8 @@ type MuteInfo struct {
 
 // Room represents a watch party room state (in-memory only).
 type Room struct {
+	poll                  *roomPoll
+	queuePermission       string
 	party                 partyState
 	ID                    string                            `json:"id"`
 	HostID                string                            `json:"hostId"`

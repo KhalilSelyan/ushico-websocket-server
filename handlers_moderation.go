@@ -53,6 +53,12 @@ func handleRoomAnnouncement(client *Client, message Message) {
 		return
 	}
 
+	switch announcementData.Type {
+	case "poll_started", "poll_voted", "poll_closed":
+		if !applyPoll(announcementData.RoomID, client.userID, announcementData.Type, announcementData.Metadata) {
+			return
+		}
+	}
 	// Broadcast announcement to all room participants
 	broadcastToRoom(announcementData.RoomID, "room_announcement", announcementData)
 }

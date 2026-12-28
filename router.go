@@ -379,7 +379,11 @@ func routeMessage(client *Client, message Message) {
 		if target == message.Channel || target == "" || strings.HasPrefix(client.userID, "guest-") {
 			return
 		}
-		broadcastToSpecificUser(target, message.Event, map[string]string{"senderId": client.userID})
+		update := map[string]string{"senderId": client.userID}
+		broadcastToSpecificUser(target, message.Event, update)
+		if target != client.userID && (message.Event == "incoming_message" || message.Event == "friend_removed" || message.Event == "friend_request_accepted") {
+			broadcastToSpecificUser(client.userID, message.Event, update)
+		}
 	default:
 		log.Printf("Unknown event type: %s", message.Event)
 	}

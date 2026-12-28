@@ -84,7 +84,6 @@ func broadcastToSpecificUser(userID, eventType string, data interface{}) {
 			default:
 				log.Printf("Client %s send buffer full, dropping user-specific message", userID)
 			}
-			break
 		}
 	}
 	mutex.RUnlock()
