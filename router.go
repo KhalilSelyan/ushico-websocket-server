@@ -374,7 +374,12 @@ func routeMessage(client *Client, message Message) {
 	case "sync":
 		handleLegacySync(client, message)
 	case "incoming_message", "new_message", "new_friend", "incoming_friend_request", "friend_request_denied", "friend_request_accepted", "friend_removed":
-		broadcast <- message
+		// Invalidate persisted data only. Never forward client-supplied text or identity.
+		target := strings.TrimPrefix(message.Channel, "user-")
+		if target == message.Channel || target == "" || strings.HasPrefix(client.userID, "guest-") {
+			return
+		}
+		broadcastToSpecificUser(target, message.Event, map[string]string{"senderId": client.userID})
 	default:
 		log.Printf("Unknown event type: %s", message.Event)
 	}

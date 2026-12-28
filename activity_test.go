@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"testing"
+	"time"
 )
 
 func TestActivityRoles(t *testing.T) {
@@ -27,5 +28,14 @@ func TestReauthorizationPreservesParty(t *testing.T) {
 	p := rooms[access.Room.ID].party
 	if !p.paused || !p.ready["viewer"] || !p.votes["host"] || p.deadline != 1234 {
 		t.Fatal("lost party on rejoin")
+	}
+}
+
+func TestMutedMemberCanReadPlaybackOnly(t *testing.T) {
+	r := &Room{MutedUsers: map[string]MuteInfo{"viewer": {ExpiresAt: time.Now().Add(time.Minute)}}}
+	for _, kind := range []string{"snapshot", "ready", "drawing", "skip"} {
+		if allowedActivity(r, activity{User: "viewer", Kind: kind}) != (kind == "snapshot") {
+			t.Error(kind)
+		}
 	}
 }

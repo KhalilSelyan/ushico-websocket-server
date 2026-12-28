@@ -200,6 +200,9 @@ func cleanupDisconnectedClient(client *Client) {
 
 	cleanupEmptyRooms()
 	client.unsubscribeAll()
+	for _, id := range roomIDs {
+		publishReadyMembers(id)
+	}
 
 	close(client.send)
 	close(client.sendBinary)

@@ -36,7 +36,7 @@ type activity struct {
 }
 
 func allowedActivity(r *Room, m activity) bool {
-	if len(m.Token) > 64 || r == nil || !canSendChat(r, m.User) || len(m.Text) > 240 || len(m.Target) > 128 || m.Value < 0 || m.Value > 1000000 {
+	if len(m.Token) > 64 || r == nil || (m.Kind != "snapshot" && !canSendChat(r, m.User)) || len(m.Text) > 240 || len(m.Target) > 128 || m.Value < 0 || m.Value > 1000000 {
 		return false
 	}
 	owner := r.CurrentStreamerID == m.User || (r.CurrentStreamerID == "" && r.HostID == m.User)
@@ -207,4 +207,40 @@ func handleActivity(c *Client, msg Message) {
 		return
 	}
 	broadcastToRoom(m.RoomID, "room_activity", m)
+}
+
+// Recompute the active check when the last tab leaves or a participant joins.
+func publishReadyMembers(roomID string) {
+	ids := map[string]bool{}
+	channelMutex.RLock()
+	for peer := range channelSubs["room-"+roomID] {
+		ids[peer.userID] = true
+	}
+	channelMutex.RUnlock()
+	roomMutex.Lock()
+	r := rooms[roomID]
+	if r == nil {
+		roomMutex.Unlock()
+		return
+	}
+	for id := range r.party.votes {
+		if !ids[id] {
+			delete(r.party.votes, id)
+		}
+	}
+	if r.party.ready == nil || r.party.session != r.StreamMetadata.SessionID {
+		roomMutex.Unlock()
+		return
+	}
+	m := activity{RoomID: roomID, Kind: "ready", Session: r.party.session}
+	for id := range ids {
+		if canSendChat(r, id) {
+			m.Count++
+			if r.party.ready[id] {
+				m.Ready = append(m.Ready, id)
+			}
+		}
+	}
+	roomMutex.Unlock()
+	broadcastToRoom(roomID, "room_activity", m)
 }
