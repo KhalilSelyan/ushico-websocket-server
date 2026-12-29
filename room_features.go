@@ -35,6 +35,7 @@ func sendRoomFeatures(c *Client, id string) {
 	}{
 		{"queue_updated", QueueUpdatedData{RoomID: id, Queue: r.Queue}},
 		{"poll_state", r.poll},
+		{"bookmark_state", r.bookmarks},
 	} {
 		data, err := json.Marshal(entry.value)
 		if err != nil {

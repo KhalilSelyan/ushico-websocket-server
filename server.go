@@ -151,6 +151,9 @@ func cleanupDisconnectedClient(client *Client) {
 	client.mu.Unlock()
 
 	for _, roomID := range roomIDs {
+		if detachConnection(client, roomID) {
+			continue
+		}
 		roomMutex.Lock()
 		if room, exists := rooms[roomID]; exists && room.Presence != nil {
 			room.Presence[client.userID] = "offline"

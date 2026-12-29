@@ -17,6 +17,9 @@ type MuteInfo struct {
 
 // Room represents a watch party room state (in-memory only).
 type Room struct {
+	publisher             *Client
+	lounge                loungeState
+	bookmarks             []bookmark
 	poll                  *roomPoll
 	queuePermission       string
 	party                 partyState
@@ -43,6 +46,7 @@ type Room struct {
 }
 
 func clearRoomStreamer(room *Room) {
+	room.publisher = nil
 	room.CurrentStreamerID = ""
 	room.CurrentStreamMode = ""
 	room.CurrentStreamerPeerID = ""

@@ -243,6 +243,7 @@ func handleStreamModeChanged(client *Client, message Message) {
 		if room.StreamMetadata.SessionID != modeData.Metadata.SessionID || room.CurrentStreamMode != modeData.Mode {
 			room.CurrentVideo = SyncData{}
 		}
+		room.publisher = client
 		room.CurrentStreamerID = client.userID
 		room.CurrentStreamMode = modeData.Mode
 		room.CurrentStreamerPeerID = modeData.PeerID

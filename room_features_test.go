@@ -29,9 +29,9 @@ func TestFeatureSnapshotAndPermissions(t *testing.T) {
 	a.Room.ID = id
 	a.Room.HostID = "owner"
 	upsertAuthorizedRoom(&a)
-	peer := &Client{send: make(chan Message, 2)}
+	peer := &Client{send: make(chan Message, 3)}
 	sendRoomFeatures(peer, id)
-	if len(peer.send) != 2 {
+	if len(peer.send) != 3 {
 		t.Fatal("missing snapshot")
 	}
 	q, p := <-peer.send, <-peer.send

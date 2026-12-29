@@ -17,6 +17,8 @@ type partyState struct {
 	stamps       map[string]int
 }
 type activity struct {
+	Lounge   *loungeState   `json:"lounge,omitempty"`
+	Adjacent *int           `json:"adjacent,omitempty"`
 	Ready    []string       `json:"ready,omitempty"`
 	Votes    []string       `json:"votes,omitempty"`
 	Break    bool           `json:"intermission,omitempty"`
@@ -100,6 +102,11 @@ func handleActivity(c *Client, msg Message) {
 		return
 	}
 	m.Session = r.StreamMetadata.SessionID
+	m.Adjacent = nil
+	if !r.lounge.apply(&m) {
+		roomMutex.Unlock()
+		return
+	}
 	p := &r.party
 	if p.votes == nil || p.session != m.Session {
 		*p = partyState{session: m.Session, votes: map[string]bool{}, offers: map[string]activity{}, stamps: map[string]int{}}
@@ -161,14 +168,10 @@ func handleActivity(c *Client, msg Message) {
 		if m.Text == "Sit together" {
 			seat, ok := r.Seats[m.Target]
 			valid = valid && ok && seat == m.Value
-			next := seat + 1
-			if seat%5 == 4 {
-				next = seat - 1
-			}
-			for id, i := range r.Seats {
-				if id != m.User && i == next {
-					valid = false
-				}
+			if valid {
+				next, available := reserveNeighbor(r, m.User, seat)
+				valid = available
+				m.Adjacent = &next
 			}
 		} else if m.Text != "Dance" {
 			valid = valid && math.Abs(a.PY-b.PY) < 0.25 && math.Hypot(a.PX-b.PX, a.PZ-b.PZ) <= 2.5
@@ -177,6 +180,7 @@ func handleActivity(c *Client, msg Message) {
 			roomMutex.Unlock()
 			m.Kind = "declined"
 			broadcastToSpecificUser(m.User, "room_activity", m)
+			broadcastToSpecificUser(m.Target, "room_activity", m)
 			return
 		}
 		delete(p.offers, m.Target)

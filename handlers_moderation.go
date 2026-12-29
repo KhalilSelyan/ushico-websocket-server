@@ -30,10 +30,11 @@ func handleRoomAnnouncement(client *Client, message Message) {
 
 	// Validate announcement type
 	validTypes := map[string]bool{
-		"user_joined":            true,
-		"user_left":              true,
-		"video_changed":          true,
-		"host_paused":            true,
+		"user_joined":   true,
+		"user_left":     true,
+		"video_changed": true,
+		"host_paused":   true,
+		"host_sync_now": true, "host_countdown": true,
 		"host_resumed":           true,
 		"host_transferred":       true,
 		"room_created":           true,
@@ -54,6 +55,14 @@ func handleRoomAnnouncement(client *Client, message Message) {
 	}
 
 	switch announcementData.Type {
+	case "bookmark_added":
+		if !saveBookmark(announcementData.RoomID, announcementData.Metadata) {
+			return
+		}
+	case "host_sync_now", "host_countdown":
+		if validatePlaybackSyncPermission(announcementData.RoomID, client.userID) != nil {
+			return
+		}
 	case "poll_started", "poll_voted", "poll_closed":
 		if !applyPoll(announcementData.RoomID, client.userID, announcementData.Type, announcementData.Metadata) {
 			return

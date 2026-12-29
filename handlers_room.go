@@ -203,6 +203,13 @@ func handleLeaveRoom(client *Client, message Message) {
 		return
 	}
 
+	if !client.isInRoom(roomData.RoomID) {
+		return
+	}
+	if detachConnection(client, roomData.RoomID) {
+		client.leaveRoomAsClient(roomData.RoomID)
+		return
+	}
 	wasHost := isRoomHost(roomData.RoomID, client.userID)
 	wasSessionHost := false
 	ownerID := ""
@@ -220,7 +227,7 @@ func handleLeaveRoom(client *Client, message Message) {
 	}
 
 	client.leaveRoomAsClient(roomData.RoomID)
-	client.unsubscribe(fmt.Sprintf("room-%s", roomData.RoomID))
+
 	publishReadyMembers(roomData.RoomID)
 	logRealtime("room_leave", map[string]interface{}{
 		"roomId":  roomData.RoomID,
@@ -322,7 +329,7 @@ func handleRoomMessage(client *Client, message Message) {
 		sendErrorResponse(client, "CHAT_UNAVAILABLE", "Chat unavailable")
 		return
 	}
-	broadcastToRoomExceptSender(roomID, client.userID, "room_message", messageData)
+	broadcastToRoom(roomID, "room_message", messageData)
 }
 
 func handleLegacySync(client *Client, message Message) {
