@@ -44,12 +44,16 @@ func validateHostPermission(roomID, userID string, action string) error {
 	return nil
 }
 
-func validatePlaybackSyncPermission(roomID, userID string) error {
+func validatePlaybackSyncPermission(roomID, userID string, connection ...*Client) error {
 	roomMutex.RLock()
 	room, exists := rooms[roomID]
 	if !exists {
 		roomMutex.RUnlock()
 		return fmt.Errorf("room not found")
+	}
+	if len(connection) > 0 && room.otherPublisher(connection[0]) {
+		roomMutex.RUnlock()
+		return fmt.Errorf("playback belongs to another window")
 	}
 	currentStreamerID := room.CurrentStreamerID
 	role := room.Participants[userID]
@@ -103,6 +107,10 @@ func handleBinaryMessage(client *Client, data []byte) {
 		// Store avatar state in room (decode to JSON for storage)
 		roomMutex.Lock()
 		if room, exists := rooms[roomID]; exists {
+			if !room.claimCinema(client) {
+				roomMutex.Unlock()
+				return
+			}
 			if room.CinemaAvatars == nil {
 				room.CinemaAvatars = make(map[string]json.RawMessage)
 			}
@@ -126,7 +134,7 @@ func handleBinaryMessage(client *Client, data []byte) {
 			sendErrorResponse(client, "permission_denied", err.Error())
 			return
 		}
-		if err := validatePlaybackSyncPermission(roomID, client.userID); err != nil {
+		if err := validatePlaybackSyncPermission(roomID, client.userID, client); err != nil {
 			sendErrorResponse(client, "permission_denied", err.Error())
 			return
 		}

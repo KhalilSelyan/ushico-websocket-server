@@ -213,6 +213,11 @@ func handleStreamModeChanged(client *Client, message Message) {
 		return
 	}
 
+	if room.otherPublisher(client) {
+		roomMutex.Unlock()
+		sendErrorResponse(client, "STREAM_LOCKED", "Another window is sharing")
+		return
+	}
 	// Check if someone else is already streaming (FIFO lock)
 	if modeData.Mode != "none" && room.CurrentStreamerID != "" && room.CurrentStreamerID != client.userID {
 		roomMutex.Unlock()

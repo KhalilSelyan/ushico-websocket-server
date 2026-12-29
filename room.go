@@ -23,12 +23,13 @@ type Room struct {
 	poll                  *roomPoll
 	queuePermission       string
 	party                 partyState
-	ID                    string                            `json:"id"`
-	HostID                string                            `json:"hostId"`
-	SessionHostID         string                            `json:"sessionHostId,omitempty"` // Temporary playback controller (falls back to HostID if empty)
-	Name                  string                            `json:"name"`
-	Participants          map[string]string                 `json:"participants"` // userID -> role mapping
-	Presence              map[string]string                 `json:"presence"`     // userID -> presence state (active, away, offline)
+	ID                    string            `json:"id"`
+	HostID                string            `json:"hostId"`
+	SessionHostID         string            `json:"sessionHostId,omitempty"` // Temporary playback controller (falls back to HostID if empty)
+	Name                  string            `json:"name"`
+	Participants          map[string]string `json:"participants"` // userID -> role mapping
+	Presence              map[string]string `json:"presence"`     // userID -> presence state (active, away, offline)
+	cinemaOwners          map[string]*Client
 	Seats                 map[string]int                    `json:"-"`
 	CinemaAvatars         map[string]json.RawMessage        `json:"cinemaAvatars"` // userID -> last avatar state
 	WebcamParticipants    map[string]WebcamStateParticipant `json:"webcamParticipants"`
@@ -153,6 +154,7 @@ func leaveRoom(roomID, userID string) error {
 		return fmt.Errorf("room not found")
 	}
 
+	delete(room.cinemaOwners, userID)
 	delete(room.Seats, userID)
 	delete(room.CinemaAvatars, userID)
 	delete(room.Participants, userID)

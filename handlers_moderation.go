@@ -60,7 +60,7 @@ func handleRoomAnnouncement(client *Client, message Message) {
 			return
 		}
 	case "host_sync_now", "host_countdown":
-		if validatePlaybackSyncPermission(announcementData.RoomID, client.userID) != nil {
+		if validatePlaybackSyncPermission(announcementData.RoomID, client.userID, client) != nil {
 			return
 		}
 	case "poll_started", "poll_voted", "poll_closed":

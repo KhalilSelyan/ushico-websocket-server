@@ -118,6 +118,7 @@ func upsertAuthorizedRoom(access *RealtimeRoomAccess) {
 	}
 
 	if old := rooms[room.ID]; old != nil {
+		room.cinemaOwners = old.cinemaOwners
 		room.Seats = old.Seats
 		room.party = old.party
 		room.poll = old.poll

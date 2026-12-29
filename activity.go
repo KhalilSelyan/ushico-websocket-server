@@ -103,6 +103,18 @@ func handleActivity(c *Client, msg Message) {
 	}
 	m.Session = r.StreamMetadata.SessionID
 	m.Adjacent = nil
+	switch m.Kind {
+	case "start", "resume", "break", "ready-check", "roulette":
+		if r.otherPublisher(c) {
+			roomMutex.Unlock()
+			return
+		}
+	case "offer", "throw", "accept":
+		if owner := r.cinemaOwners[c.userID]; owner != nil && owner != c {
+			roomMutex.Unlock()
+			return
+		}
+	}
 	if !r.lounge.apply(&m) {
 		roomMutex.Unlock()
 		return

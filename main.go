@@ -17,6 +17,7 @@ func main() {
 
 	// Set up the WebSocket endpoint.
 	http.HandleFunc("/ws", handleConnections)
+	http.HandleFunc("/ws/chat", publishChat)
 
 	// Start the message handling goroutine.
 	go handleMessages()

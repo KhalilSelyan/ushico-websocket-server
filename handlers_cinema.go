@@ -22,6 +22,10 @@ func handleCinemaAvatarUpdate(client *Client, message Message) {
 	// Store last known state for late joiners
 	roomMutex.Lock()
 	if room, exists := rooms[avatarData.RoomID]; exists {
+		if !room.claimCinema(client) {
+			roomMutex.Unlock()
+			return
+		}
 		if room.CinemaAvatars == nil {
 			room.CinemaAvatars = make(map[string]json.RawMessage)
 		}
@@ -252,6 +256,10 @@ func handleCinemaPresence(client *Client, message Message) {
 		return
 	}
 	if message.Event == "cinema_leave" {
+		if !room.releaseCinema(client) {
+			roomMutex.Unlock()
+			return
+		}
 		delete(room.CinemaAvatars, client.userID)
 		delete(room.Seats, client.userID)
 		delete(room.FaceModeParticipants, client.userID)
@@ -259,7 +267,10 @@ func handleCinemaPresence(client *Client, message Message) {
 		broadcastToRoomExceptSender(req.RoomID, client.userID, "cinema_leave", map[string]string{"userId": client.userID, "roomId": req.RoomID})
 		return
 	}
-	seat := reserveSeat(room, client.userID, req.Seat)
+	seat := -2
+	if room.claimCinema(client) {
+		seat = reserveSeat(room, client.userID, req.Seat)
+	}
 	roomMutex.Unlock()
 	data, _ := json.Marshal(map[string]any{"seat": seat, "roomId": req.RoomID, "request": req.Request})
 	select {

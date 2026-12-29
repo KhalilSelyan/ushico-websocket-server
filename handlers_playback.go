@@ -20,7 +20,7 @@ func handleHostSync(client *Client, message Message) {
 		return
 	}
 
-	if err := validatePlaybackSyncPermission(roomID, client.userID); err != nil {
+	if err := validatePlaybackSyncPermission(roomID, client.userID, client); err != nil {
 		log.Printf("Permission denied for user %s in room %s: %v", client.userID, roomID, err)
 		sendErrorResponse(client, "PERMISSION_DENIED", "Only active media owner can control video playback")
 		return
