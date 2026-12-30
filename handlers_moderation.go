@@ -56,7 +56,7 @@ func handleRoomAnnouncement(client *Client, message Message) {
 
 	switch announcementData.Type {
 	case "bookmark_added":
-		if !saveBookmark(announcementData.RoomID, announcementData.Metadata) {
+		if !saveBookmark(announcementData.RoomID, client.userID, announcementData.Metadata) {
 			return
 		}
 	case "host_sync_now", "host_countdown":

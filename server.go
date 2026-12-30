@@ -86,7 +86,7 @@ func handleMessages() {
 			channel := fmt.Sprintf("room-%s", binMsg.RoomID)
 			channelMutex.RLock()
 			for client := range channelSubs[channel] {
-				if client.userID != binMsg.SenderID {
+				if client.userID != binMsg.SenderID || (binMsg.PlaybackSender != nil && client != binMsg.PlaybackSender) {
 					select {
 					case client.sendBinary <- binMsg.Data:
 					default:

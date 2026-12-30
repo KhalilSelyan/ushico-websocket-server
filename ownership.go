@@ -17,9 +17,9 @@ func (r *Room) releaseCinema(c *Client) bool {
 		return false
 	}
 	delete(r.cinemaOwners, c.userID)
-	delete(r.party.offers, c.userID)
+
 	for id, o := range r.party.offers {
-		if o.Target == c.userID {
+		if o.User == c.userID || o.Target == c.userID {
 			delete(r.party.offers, id)
 		}
 	}

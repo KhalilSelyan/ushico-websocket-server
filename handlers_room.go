@@ -301,13 +301,15 @@ func handleRoomMessage(client *Client, message Message) {
 	}
 
 	var messageData struct {
-		RoomID      string `json:"roomId"`
-		Text        string `json:"text"`
-		SenderID    string `json:"senderId"`
-		SenderName  string `json:"senderName"`
-		SenderImage string `json:"senderImage"`
-		Timestamp   string `json:"timestamp"`
-		MessageID   string `json:"messageId"`
+		RoomID          string `json:"roomId"`
+		Text            string `json:"text"`
+		SenderID        string `json:"senderId"`
+		SenderName      string `json:"senderName"`
+		SenderImage     string `json:"senderImage"`
+		Timestamp       string `json:"timestamp"`
+		PlaybackSession string `json:"playbackSession,omitempty"`
+		PlaybackSecond  int    `json:"playbackSecond,omitempty"`
+		MessageID       string `json:"messageId"`
 	}
 
 	if err := json.Unmarshal(message.Data, &messageData); err != nil {
@@ -329,6 +331,7 @@ func handleRoomMessage(client *Client, message Message) {
 		sendErrorResponse(client, "CHAT_UNAVAILABLE", "Chat unavailable")
 		return
 	}
+	rememberChatPosition(roomID, messageData.MessageID, messageData.PlaybackSession, messageData.PlaybackSecond)
 	broadcastToRoom(roomID, "room_message", messageData)
 }
 

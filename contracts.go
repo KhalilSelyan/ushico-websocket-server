@@ -32,9 +32,10 @@ type ErrorResponse struct {
 
 // BinaryBroadcast holds a binary message to broadcast to a room
 type BinaryBroadcast struct {
-	RoomID   string
-	SenderID string
-	Data     []byte
+	PlaybackSender *Client
+	RoomID         string
+	SenderID       string
+	Data           []byte
 }
 
 type RoomVideoStateResponse struct {

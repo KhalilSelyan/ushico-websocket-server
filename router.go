@@ -148,7 +148,7 @@ func handleBinaryMessage(client *Client, data []byte) {
 		}
 		roomMutex.Unlock()
 
-		binaryBroadcast <- BinaryBroadcast{RoomID: roomID, SenderID: client.userID, Data: data}
+		binaryBroadcast <- BinaryBroadcast{RoomID: roomID, SenderID: client.userID, PlaybackSender: client, Data: data}
 		logRealtime("host_sync_binary", map[string]interface{}{"roomId": roomID, "userId": client.userID, "bytes": len(data)})
 
 	case BinaryMsgCinemaAnimation:

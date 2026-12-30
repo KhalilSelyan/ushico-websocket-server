@@ -17,6 +17,7 @@ type partyState struct {
 	stamps       map[string]int
 }
 type activity struct {
+	Reason   string         `json:"reason,omitempty"`
 	Lounge   *loungeState   `json:"lounge,omitempty"`
 	Adjacent *int           `json:"adjacent,omitempty"`
 	Ready    []string       `json:"ready,omitempty"`
@@ -49,7 +50,7 @@ func allowedActivity(r *Room, m activity) bool {
 		return true
 	case "roulette":
 		return owner
-	case "throw", "offer", "accept":
+	case "throw", "offer", "accept", "decline":
 		return m.User != m.Target && r.CinemaAvatars[m.User] != nil && r.CinemaAvatars[m.Target] != nil
 	}
 	return false
@@ -59,6 +60,7 @@ func handleActivity(c *Client, msg Message) {
 	if json.Unmarshal(msg.Data, &m) != nil || !c.isInRoom(m.RoomID) {
 		return
 	}
+	m.Reason = ""
 	m.User = c.userID
 	roomMutex.RLock()
 	r := rooms[m.RoomID]
@@ -109,7 +111,7 @@ func handleActivity(c *Client, msg Message) {
 			roomMutex.Unlock()
 			return
 		}
-	case "offer", "throw", "accept":
+	case "offer", "throw", "accept", "decline":
 		if owner := r.cinemaOwners[c.userID]; owner != nil && owner != c {
 			roomMutex.Unlock()
 			return
@@ -170,13 +172,33 @@ func handleActivity(c *Client, msg Message) {
 			return
 		}
 		m.expires = now.Add(15 * time.Second)
-		p.offers[m.User] = m
-	case "accept":
-		o := p.offers[m.Target]
+		for k, old := range p.offers {
+			if now.After(old.expires) || (old.User == m.User && old.Target == m.Target) {
+				delete(p.offers, k)
+			}
+		}
+		p.offers[m.Token] = m
+	case "accept", "decline":
+		o := p.offers[m.Token]
 		var a, b CinemaAvatarData
 		json.Unmarshal(r.CinemaAvatars[m.User], &a)
 		json.Unmarshal(r.CinemaAvatars[m.Target], &b)
-		valid := o.Target == m.User && o.Token == m.Token && o.Text == m.Text && o.Value == m.Value && now.Before(o.expires)
+		valid := o.User == m.Target && o.Target == m.User && o.Token == m.Token && o.Text == m.Text && o.Value == m.Value && now.Before(o.expires)
+		if !valid {
+			roomMutex.Unlock()
+			m.Kind = "declined"
+			m.Reason = "expired"
+			broadcastToSpecificUser(m.User, "room_activity", m)
+			return
+		}
+		delete(p.offers, m.Token)
+		if m.Kind == "decline" {
+			roomMutex.Unlock()
+			m.Kind = "declined"
+			m.Reason = "declined"
+			broadcastToSpecificUser(m.Target, "room_activity", m)
+			return
+		}
 		if m.Text == "Sit together" {
 			seat, ok := r.Seats[m.Target]
 			valid = valid && ok && seat == m.Value
@@ -191,11 +213,15 @@ func handleActivity(c *Client, msg Message) {
 		if !valid {
 			roomMutex.Unlock()
 			m.Kind = "declined"
+			m.Reason = "distance"
+			if m.Text == "Sit together" {
+				m.Reason = "seat"
+			}
 			broadcastToSpecificUser(m.User, "room_activity", m)
 			broadcastToSpecificUser(m.Target, "room_activity", m)
 			return
 		}
-		delete(p.offers, m.Target)
+
 	}
 	if p.ready != nil {
 		m.Count = len(ids)

@@ -101,6 +101,7 @@ func reserveNeighbor(r *Room, id string, seat int) (int, bool) {
 }
 
 type bookmark struct {
+	Creator   string  `json:"-"`
 	ID        string  `json:"id"`
 	Source    string  `json:"source"`
 	Timestamp float64 `json:"timestamp"`
@@ -108,7 +109,7 @@ type bookmark struct {
 	UserName  string  `json:"userName"`
 }
 
-func saveBookmark(id string, raw json.RawMessage) bool {
+func saveBookmark(id, user string, raw json.RawMessage) bool {
 	var b bookmark
 	if json.Unmarshal(raw, &b) != nil || b.ID == "" || b.Source == "" || b.Timestamp < 0 {
 		return false
@@ -119,6 +120,12 @@ func saveBookmark(id string, raw json.RawMessage) bool {
 	if r == nil {
 		return false
 	}
+	for _, item := range r.bookmarks {
+		if item.ID == b.ID || (item.Source == b.Source && item.Creator == user && int(item.Timestamp) == int(b.Timestamp)) {
+			return false
+		}
+	}
+	b.Creator = user
 	r.bookmarks = append(r.bookmarks, b)
 	if len(r.bookmarks) > 60 {
 		r.bookmarks = r.bookmarks[1:]
