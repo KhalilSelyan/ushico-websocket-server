@@ -123,7 +123,7 @@ func handleActivity(c *Client, msg Message) {
 	}
 	p := &r.party
 	if p.votes == nil || p.session != m.Session {
-		*p = partyState{session: m.Session, votes: map[string]bool{}, offers: map[string]activity{}, stamps: map[string]int{}}
+		p.resetPlayback(m.Session)
 	}
 	for id := range ids {
 		if !canSendChat(r, id) {
@@ -285,4 +285,13 @@ func publishReadyMembers(roomID string) {
 	}
 	roomMutex.Unlock()
 	broadcastToRoom(roomID, "room_activity", m)
+}
+
+// Invitations belong to cinema presence and outlive the current media.
+func (p *partyState) resetPlayback(session string) {
+	offers := p.offers
+	if offers == nil {
+		offers = make(map[string]activity)
+	}
+	*p = partyState{session: session, votes: map[string]bool{}, offers: offers, stamps: map[string]int{}}
 }

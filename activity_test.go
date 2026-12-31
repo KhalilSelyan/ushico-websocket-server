@@ -39,3 +39,11 @@ func TestMutedMemberCanReadPlaybackOnly(t *testing.T) {
 		}
 	}
 }
+
+func TestPlaybackChangePreservesInvitations(t *testing.T) {
+	p := partyState{offers: map[string]activity{"first": {User: "a", Target: "b"}}, paused: true, stamps: map[string]int{"old": 10}}
+	p.resetPlayback("next")
+	if p.offers["first"].Target != "b" || p.paused || len(p.stamps) != 0 {
+		t.Fatal("incorrect playback reset")
+	}
+}

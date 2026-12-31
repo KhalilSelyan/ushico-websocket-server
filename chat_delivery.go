@@ -57,7 +57,7 @@ func rememberChatPosition(id, message, session string, second int) {
 	}
 	p := &r.party
 	if p.session != session || p.votes == nil {
-		*p = partyState{session: session, votes: map[string]bool{}, offers: map[string]activity{}, stamps: map[string]int{}}
+		p.resetPlayback(session)
 	}
 	if p.stamps == nil {
 		p.stamps = map[string]int{}
